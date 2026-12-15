@@ -1,0 +1,16 @@
+# Java compiled files
+*.class
+
+# VS Code settings
+.vscode/
+
+# Temporary files
+*.log
+*.tmp
+
+# Build folders
+bin/
+target/
+
+# Environment and secret files
+.env

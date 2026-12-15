@@ -13,7 +13,7 @@ public class main {
 
         String url = "jdbc:mariadb://localhost:3306/BusBookingDB?allowPublicKeyRetrieval=true";
         String username = "bususer";
-        String password = "bus@067";
+        String password = "YOUR_DATABASE_PASSWORD";
         Connection con = null;  
         try {
             con = DriverManager.getConnection(url, username, password);
@@ -37,30 +37,59 @@ public class main {
         sc.nextLine();
 
         if (choice == 1) {
-        System.out.print("Enter your name: ");
-        String name = sc.nextLine();
+    String name;
 
+    while (true) {
+        System.out.print("Enter passenger name: ");
+        name = sc.nextLine().trim();
+
+        if (name.isEmpty() || !name.matches("[a-zA-Z ]+")) {
+            System.out.println("Invalid name! Enter letters only.");
+        } else {
+            break;
+        }
+    }
+
+    String email;
+
+    while (true) {
         System.out.print("Enter your email: ");
-        String email = sc.nextLine();
+        email = sc.nextLine().trim();
 
-        System.out.print("Enter your password: ");
-        String pass = sc.nextLine();
+        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            System.out.println("Invalid email! Try again.");
+        } else {
+            break;
+        }
+    }
 
-        String sql = "INSERT INTO passengers (passenger_name, email, password) VALUES (?, ?, ?)";
+    System.out.print("Enter your password: ");
+    String pass = sc.nextLine();
 
     try {
-          PreparedStatement ps = con.prepareStatement(sql);
-          ps.setString(1, name);
-          ps.setString(2, email);
-          ps.setString(3, pass);
+        String checkSQL = "SELECT email FROM passengers WHERE email = ?";
+        PreparedStatement checkPS = con.prepareStatement(checkSQL);
+        checkPS.setString(1, email);
+        ResultSet checkRS = checkPS.executeQuery();
 
-          ps.executeUpdate();
-          System.out.println("Registration successful!");
+        if (checkRS.next()) {
+            System.out.println("Email already registered! Please login.");
+        } else {
+            String sql = "INSERT INTO passengers (passenger_name, email, password) VALUES (?, ?, ?)";
 
- } catch (SQLException e) {
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setString(1, name);
+            ps.setString(2, email);
+            ps.setString(3, pass);
+
+            ps.executeUpdate();
+            System.out.println("Registration successful!");
+        }
+
+    } catch (SQLException e) {
         System.out.println("Registration failed: " + e.getMessage());
     }
-}   
+}
        else if (choice == 2) {
         System.out.print("Enter your email: ");
         String email = sc.nextLine();
@@ -122,8 +151,25 @@ public class main {
     System.out.print("Enter Bus ID: ");
     int busId = sc.nextInt();
 
+    int seats;
+
+while (true) {
     System.out.print("Enter number of seats: ");
-    int seats = sc.nextInt();
+
+    if (sc.hasNextInt()) {
+        seats = sc.nextInt();
+        sc.nextLine();
+
+        if (seats > 0) {
+            break;
+        } else {
+            System.out.println("Please enter at least 1 seat.");
+        }
+    } else {
+        System.out.println("Invalid input! Enter a number.");
+        sc.nextLine();
+    }
+}
     sc.nextLine();
 
     try {
@@ -137,7 +183,7 @@ public class main {
         } else {
             String passengerName = passengerRS.getString("passenger_name");
 
-            // Check bus availability
+           
             String busSQL = "SELECT * FROM buses WHERE bus_id = ?";
             PreparedStatement busPS = con.prepareStatement(busSQL);
             busPS.setInt(1, busId);
@@ -154,7 +200,7 @@ public class main {
                 } else {
                     double totalFare = seats * fare;
 
-                    // Save booking
+                    
                     String bookingSQL = "INSERT INTO bookings " +
                         "(passenger_name, bus_id, seats_booked, total_fare) " +
                         "VALUES (?, ?, ?, ?)";
@@ -187,6 +233,9 @@ public class main {
                     updatePS.setInt(1, seats);
                     updatePS.setInt(2, busId);
                     updatePS.executeUpdate();
+
+                    int remainingSeats = availableSeats - seats;
+System.out.println("Remaining available seats: " + remainingSeats);
 
                     System.out.println("Ticket booked successfully!");
                     System.out.println("Your Booking ID: " + bookingId);
